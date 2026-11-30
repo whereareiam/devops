@@ -1,13 +1,25 @@
 name: Attach files to a release
-description: Download a workflow artifact of the run and attach every file in it to a release
+description: Download a workflow artifact of the run and attach its files, with any files the job made, to a release
 
 inputs:
   tag:
     description: Tag of the release the files are attached to
     required: true
   artifact:
-    description: Name of the workflow artifact that holds the files, such as intercept-plugins-1.0.0
+    description: Name of the workflow artifact that holds the files, such as intercept-plugins-1.0.0; its folders are searched too
     required: true
+  pattern:
+    description: File name pattern of the artifact's files to attach, such as *.jar
+    required: false
+    default: "*"
+  exclude:
+    description: File name patterns of the artifact's files to leave out, one per line, such as Identica-VELOCITY-*.jar
+    required: false
+    default: ""
+  files:
+    description: Further files of the job's workspace to attach, one path per line, such as notes the job formatted
+    required: false
+    default: ""
   token:
     description: Token that can upload release assets
     required: false
@@ -26,10 +38,23 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.token }}
         TAG: ${{ inputs.tag }}
-        FILES: ${{ runner.temp }}/release-files/${{ inputs.artifact }}
+        FOLDER: ${{ runner.temp }}/release-files/${{ inputs.artifact }}
+        PATTERN: ${{ inputs.pattern }}
+        EXCLUDE: ${{ inputs.exclude }}
+        EXTRA: ${{ inputs.files }}
       run: |
         set -euo pipefail
-        shopt -s nullglob
-        files=("$FILES"/*)
-        [ "${#files[@]}" -gt 0 ] || { echo "The artifact holds no files" >&2; exit 1; }
+        find_args=("$FOLDER" -type f -name "$PATTERN")
+        while IFS= read -r excluded; do
+          [ -n "$excluded" ] && find_args+=(! -name "$excluded")
+        done <<< "$EXCLUDE"
+        mapfile -t files < <(find "${find_args[@]}" | sort)
+        while IFS= read -r extra; do
+          [ -z "$extra" ] && continue
+          [ -f "$extra" ] || { echo "$extra is no file" >&2; exit 1; }
+          files+=("$extra")
+        done <<< "$EXTRA"
+        [ "${#files[@]}" -gt 0 ] || { echo "No file to attach" >&2; exit 1; }
+        duplicates="$(printf '%s\n' "${files[@]##*/}" | sort | uniq -d)"
+        [ -z "$duplicates" ] || { echo "Two files share a name: $duplicates" >&2; exit 1; }
         gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
