@@ -32,13 +32,17 @@ def apply_notes_file(body: str, notes: str, version: str) -> str:
         print(f"Release notes file is for {notes_version}, not {version}; the draft keeps its own text", file=sys.stderr)
         return body
 
+    return replace_notes(body, notes[match.end():])
+
+
+def replace_notes(body: str, content: str) -> str:
+    """Replaces the text between the release notes markers with ``content``; the markers stay."""
     start = body.find(START_MARKER)
     end = body.find(END_MARKER)
     if start < 0 or end < start:
         raise ValueError(f"Release body must contain {START_MARKER} followed by {END_MARKER}")
 
-    content = notes[match.end():].strip()
-    return body[: start + len(START_MARKER)] + "\n" + content + "\n" + body[end:]
+    return body[: start + len(START_MARKER)] + "\n" + content.strip() + "\n" + body[end:]
 
 
 def _normalize(version: str) -> str:

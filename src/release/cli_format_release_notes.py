@@ -15,6 +15,7 @@ def main() -> None:
     parser.add_argument("--developer-title", default=DEFAULT_DEVELOPER_TITLE)
     parser.add_argument("--notes-file", default="")
     parser.add_argument("--version", default="")
+    parser.add_argument("--notes-text", default=None, help="Text that replaces the one between the release notes markers")
     parser.add_argument("--input-file", required=True, type=Path)
     parser.add_argument("--output-file", required=True, type=Path)
     args = parser.parse_args()
@@ -30,6 +31,7 @@ def main() -> None:
         args.developer_title,
         notes,
         args.version,
+        args.notes_text or None,
     )
 
     args.output_file.parent.mkdir(parents=True, exist_ok=True)

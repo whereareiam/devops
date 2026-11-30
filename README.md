@@ -19,6 +19,8 @@ major tag, for example `whereareiam/devops/primitive/setup/gradle@v3`.
 | Archive an Apple app and send it to TestFlight | [Uploading to App Store Connect](#uploading-to-app-store-connect) |
 | Hand an uploaded build to a TestFlight group | [Distributing to TestFlight](#distributing-to-testflight) |
 | Sort a release draft by title prefix and move developer changes apart | [Regrouping a release draft](#regrouping-a-release-draft) |
+| Publish a development build as a pre-release with its changes and files | [Publishing a development build](#publishing-a-development-build) |
+| Attach a run's files to a release | [Attaching files to a release](#attaching-files-to-a-release) |
 | Turn release notes into another format, such as a BBCode post | [Formatting release notes](#formatting-release-notes) |
 | Move release actions from blockops `v4` | [Moving from blockops](#moving-from-blockops) |
 | Move a workflow from `v2` | [Moving from v2](#moving-from-v2) |
@@ -35,6 +37,9 @@ major tag, for example `whereareiam/devops/primitive/setup/gradle@v3`.
 | `primitive/release/app-store/distribute` | Waits until App Store Connect processed an uploaded build and adds it to a TestFlight group, submitting it for beta review when the group is external. |
 | `primitive/release/app-store/upload` | Archives an Xcode scheme for one platform and uploads it to App Store Connect, signed through an API key. |
 | `primitive/release/draft/regroup` | Regroups a draft release body by pull request title prefix, adds the release notes file, and updates the draft. |
+| `primitive/release/files/attach` | Downloads a workflow artifact of the run and attaches its files to a release. |
+| `primitive/release/notes/compose` | Builds a release's notes from the repository's release-drafter configuration and groups them, without writing a release. |
+| `primitive/release/prerelease/create` | Publishes a pre-release of a commit with given notes, never marked as the latest release. |
 | `primitive/release/notes/format` | Converts release notes into another format, such as BBCode. |
 | `primitive/report/junit/publish` | Summarizes the failed tests and uploads JUnit results and reports when a test failed. |
 | `primitive/setup/docker-images` | Loads Docker images from the Actions cache, and pulls and caches them only when the cache has none for these references. |
@@ -360,6 +365,64 @@ Check out the repository and pass the file and the resolved version:
 
 When the file names another version, for example a release that was already published, or does not
 exist, the draft keeps the text of the template. Bullets of the notes are never sorted as changes.
+
+## Publishing a development build
+
+A development build can be published as a pre-release named by its version, with the changes since
+the previous pre-release and the files it built. The three steps are the ones a release uses too:
+the notes come from the repository's own release-drafter configuration, grouped as the draft is,
+and the files are attached as a release's are.
+
+```yaml
+prerelease:
+  needs: [verify, publish]
+  runs-on: ubuntu-latest
+  permissions:
+    contents: write
+    pull-requests: read
+  steps:
+    - id: notes
+      uses: whereareiam/devops/primitive/release/notes/compose@v3
+      with:
+        commitish: ${{ needs.verify.outputs.commit }}
+        version: ${{ needs.verify.outputs.version }}
+        tag: ${{ needs.verify.outputs.version }}
+        prerelease: true
+        developer-prefixes: API
+        notes-text: |
+          # Development build ${{ needs.verify.outputs.version }}
+
+          A build for testing, not a release.
+    - uses: whereareiam/devops/primitive/release/prerelease/create@v3
+      with:
+        tag: ${{ needs.verify.outputs.version }}
+        commitish: ${{ needs.verify.outputs.commit }}
+        title: Development build ${{ needs.verify.outputs.version }}
+        body: ${{ steps.notes.outputs.body }}
+    - uses: whereareiam/devops/primitive/release/files/attach@v3
+      with:
+        tag: ${{ needs.verify.outputs.version }}
+        artifact: my-project-${{ needs.verify.outputs.version }}
+```
+
+`compose` runs release-drafter without writing anything and replaces the text between the release
+notes markers of the template with `notes-text` (see [Keeping hand-written notes](#keeping-hand-written-notes)).
+With `prerelease: true` the changelog counts from the previous pre-release. `create` makes the tag
+and is never marked as the latest release. Made with the job's own token, the pre-release starts no
+release workflow, and release-drafter keeps counting the next release's draft from the last release.
+Leave `attach` out for a project that publishes no files.
+
+## Attaching files to a release
+
+```yaml
+- uses: whereareiam/devops/primitive/release/files/attach@v3
+  with:
+    tag: ${{ github.event.release.tag_name }}
+    artifact: my-project-${{ needs.verify.outputs.version }}
+```
+
+The job needs `contents: write`. Every file of the artifact is attached, replacing one of the same
+name.
 
 ## Formatting release notes
 

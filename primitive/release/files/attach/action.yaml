@@ -1,0 +1,35 @@
+name: Attach files to a release
+description: Download a workflow artifact of the run and attach every file in it to a release
+
+inputs:
+  tag:
+    description: Tag of the release the files are attached to
+    required: true
+  artifact:
+    description: Name of the workflow artifact that holds the files, such as intercept-plugins-1.0.0
+    required: true
+  token:
+    description: Token that can upload release assets
+    required: false
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@v6
+      with:
+        name: ${{ inputs.artifact }}
+        path: ${{ runner.temp }}/release-files/${{ inputs.artifact }}
+
+    - name: Attach the files
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        TAG: ${{ inputs.tag }}
+        FILES: ${{ runner.temp }}/release-files/${{ inputs.artifact }}
+      run: |
+        set -euo pipefail
+        shopt -s nullglob
+        files=("$FILES"/*)
+        [ "${#files[@]}" -gt 0 ] || { echo "The artifact holds no files" >&2; exit 1; }
+        gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"

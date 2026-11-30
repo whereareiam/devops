@@ -1,0 +1,38 @@
+name: Create a pre-release
+description: Publish a pre-release of a commit with the given notes, never marked as the latest release
+
+inputs:
+  tag:
+    description: Tag the pre-release creates, such as the build's version dev-a92e014; it must not exist yet
+    required: true
+  commitish:
+    description: Commit the tag points at
+    required: true
+  title:
+    description: Title of the pre-release
+    required: true
+  body:
+    description: Markdown notes of the pre-release
+    required: true
+  token:
+    description: Token that can create releases; a release it makes starts no workflow when it is the job's own token
+    required: false
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Create the pre-release
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        TAG: ${{ inputs.tag }}
+        COMMITISH: ${{ inputs.commitish }}
+        TITLE: ${{ inputs.title }}
+        BODY: ${{ inputs.body }}
+      run: |
+        set -euo pipefail
+        notes_file="$(mktemp)"
+        printf '%s\n' "$BODY" > "$notes_file"
+        gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$COMMITISH" --title "$TITLE" \
+          --notes-file "$notes_file" --prerelease --latest=false
