@@ -98,3 +98,15 @@ def test_notes_file_requires_a_version() -> None:
 def test_notes_file_requires_the_markers() -> None:
     with pytest.raises(ValueError, match="release-notes:start"):
         format_release_notes("# Changelog\n", "markdown", notes=NOTES, version="3.0.0")
+
+
+def test_notes_text_replaces_the_text_between_the_markers_for_any_version() -> None:
+    noted = format_release_notes(DRAFT, "markdown", notes_text="# Development build dev-a92e014\n\nA build for testing.")
+
+    assert noted.startswith("<!-- release-notes:start -->\n# Development build dev-a92e014\n\nA build for testing.\n<!-- release-notes:end -->\n")
+    assert "[Short subtitle]" not in noted
+
+
+def test_notes_text_and_a_notes_file_exclude_each_other() -> None:
+    with pytest.raises(ValueError, match="not both"):
+        format_release_notes(DRAFT, "markdown", notes=NOTES, version="3.0.0", notes_text="# Text")
