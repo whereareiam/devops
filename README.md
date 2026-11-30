@@ -421,8 +421,23 @@ Leave `attach` out for a project that publishes no files.
     artifact: my-project-${{ needs.verify.outputs.version }}
 ```
 
-The job needs `contents: write`. Every file of the artifact is attached, replacing one of the same
-name.
+The job needs `contents: write`. The artifact's files are attached, its folders searched too,
+replacing release files of the same name. `pattern` picks the files to attach, `exclude` leaves some
+out, and `files` adds files the job made itself:
+
+```yaml
+- uses: whereareiam/devops/primitive/release/files/attach@v3
+  with:
+    tag: ${{ github.event.release.tag_name }}
+    artifact: my-project-${{ needs.verify.outputs.version }}
+    pattern: "*.jar"
+    exclude: |
+      MyProject-VELOCITY-*.jar
+    files: |
+      release-notes-bbcode.txt
+```
+
+Two files of one name, or no file at all, stop the step before anything is attached.
 
 ## Formatting release notes
 
