@@ -18,6 +18,7 @@ test = [
 ]
 
 [project.scripts]
+devops-artifact-version = "release.cli_artifact_version:main"
 devops-format-release-notes = "release.cli_format_release_notes:main"
 
 [tool.pytest.ini_options]

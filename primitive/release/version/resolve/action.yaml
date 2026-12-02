@@ -1,0 +1,59 @@
+name: Resolve the artifact version
+description: The version a build's artifacts are published under, the requested one or a development build of the next release
+
+inputs:
+  version:
+    description: Version asked for, such as a release's tag v3.0.0; empty makes a development build of the next release, such as 3.0.0-dev.a92e014
+    required: false
+    default: ""
+  commitish:
+    description: Commit that is built
+    required: true
+  config-name:
+    description: release-drafter configuration, relative to .github; its version resolver works out the next release from the labels of the merged pull requests
+    required: false
+    default: release-drafter.yml
+  token:
+    description: Token that reads the repository's releases and pull requests
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  version:
+    description: The version the artifacts are published under
+    value: ${{ steps.resolve.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - id: drafter
+      if: inputs.version == ''
+      uses: release-drafter/release-drafter@v7
+      with:
+        config-name: ${{ inputs.config-name }}
+        commitish: ${{ inputs.commitish }}
+        dry-run: true
+        token: ${{ inputs.token }}
+
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.12"
+
+    - name: Install the release tools
+      shell: bash
+      run: |
+        python -m pip install --quiet --upgrade pip
+        python -m pip install --quiet "$GITHUB_ACTION_PATH/../../../.."
+
+    - name: Resolve the version
+      id: resolve
+      shell: bash
+      env:
+        REQUESTED: ${{ inputs.version }}
+        NEXT_RELEASE: ${{ steps.drafter.outputs.resolved_version }}
+        COMMIT: ${{ inputs.commitish }}
+      run: |
+        set -euo pipefail
+        version="$(devops-artifact-version --requested "$REQUESTED" --next-release "$NEXT_RELEASE" --commit "$COMMIT")"
+        echo "version=$version" >> "$GITHUB_OUTPUT"
