@@ -7,8 +7,9 @@ inputs:
     required: false
     default: ""
   commitish:
-    description: Commit that is built
-    required: true
+    description: Commit that is built, in the checked out repository
+    required: false
+    default: HEAD
   config-name:
     description: release-drafter configuration, relative to .github; its version resolver works out the next release from the labels of the merged pull requests
     required: false
@@ -22,16 +23,27 @@ outputs:
   version:
     description: The version the artifacts are published under
     value: ${{ steps.resolve.outputs.version }}
+  commit:
+    description: The full hash of the commit that is built
+    value: ${{ steps.commit.outputs.commit }}
 
 runs:
   using: composite
   steps:
+    - id: commit
+      shell: bash
+      env:
+        COMMITISH: ${{ inputs.commitish }}
+      run: |
+        set -euo pipefail
+        echo "commit=$(git rev-parse --verify "$COMMITISH^{commit}")" >> "$GITHUB_OUTPUT"
+
     - id: drafter
       if: inputs.version == ''
       uses: release-drafter/release-drafter@v7
       with:
         config-name: ${{ inputs.config-name }}
-        commitish: ${{ inputs.commitish }}
+        commitish: ${{ steps.commit.outputs.commit }}
         dry-run: true
         token: ${{ inputs.token }}
 
@@ -52,7 +64,7 @@ runs:
       env:
         REQUESTED: ${{ inputs.version }}
         NEXT_RELEASE: ${{ steps.drafter.outputs.resolved_version }}
-        COMMIT: ${{ inputs.commitish }}
+        COMMIT: ${{ steps.commit.outputs.commit }}
       run: |
         set -euo pipefail
         version="$(devops-artifact-version --requested "$REQUESTED" --next-release "$NEXT_RELEASE" --commit "$COMMIT")"
