@@ -370,12 +370,22 @@ exist, the draft keeps the text of the template. Bullets of the notes are never 
 ## Naming a build's version
 
 ```yaml
-- id: version
-  uses: whereareiam/devops/primitive/release/version/resolve@v3
-  with:
-    version: ${{ inputs.version }}
-    commitish: ${{ github.sha }}
+permissions:
+  contents: read
+  pull-requests: read
+steps:
+  - uses: actions/checkout@v6
+  - id: identity
+    uses: whereareiam/devops/primitive/release/version/resolve@v3
+    with:
+      version: ${{ inputs.version }}
+  - run: ./gradlew build
+    env:
+      VERSION: ${{ steps.identity.outputs.version }}
 ```
+
+It runs in the checked out repository and gives `version` and `commit`, the full hash of `commitish`
+(`HEAD` by default). release-drafter reads the merged pull requests, so the job needs `pull-requests: read`.
 
 A requested version, such as a release's tag `v3.0.0`, is used as it is, without its `v`. Without one the
 build is a development build of the next release, `3.0.0-dev.a92e014`: release-drafter's version resolver
