@@ -6,7 +6,7 @@ inputs:
     description: Commit the release points at; its changes since the previous release make the changelog
     required: true
   version:
-    description: Version the notes are for, for example dev-a92e014; replaces the version release-drafter would work out
+    description: Version the notes are for, for example 3.0.0-dev.a92e014; replaces the version release-drafter would work out
     required: true
   tag:
     description: Tag of the release, for the comparison link of the template

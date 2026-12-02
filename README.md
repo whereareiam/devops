@@ -40,6 +40,7 @@ major tag, for example `whereareiam/devops/primitive/setup/gradle@v3`.
 | `primitive/release/files/attach` | Downloads a workflow artifact of the run and attaches its files to a release. |
 | `primitive/release/notes/compose` | Builds a release's notes from the repository's release-drafter configuration and groups them, without writing a release. |
 | `primitive/release/prerelease/create` | Publishes a pre-release of a commit with given notes, never marked as the latest release. |
+| `primitive/release/version/resolve` | Gives the version a build's artifacts are published under: the requested one, or a development build of the next release. |
 | `primitive/release/notes/format` | Converts release notes into another format, such as BBCode. |
 | `primitive/report/junit/publish` | Summarizes the failed tests and uploads JUnit results and reports when a test failed. |
 | `primitive/setup/docker-images` | Loads Docker images from the Actions cache, and pulls and caches them only when the cache has none for these references. |
@@ -365,6 +366,24 @@ Check out the repository and pass the file and the resolved version:
 
 When the file names another version, for example a release that was already published, or does not
 exist, the draft keeps the text of the template. Bullets of the notes are never sorted as changes.
+
+## Naming a build's version
+
+```yaml
+- id: version
+  uses: whereareiam/devops/primitive/release/version/resolve@v3
+  with:
+    version: ${{ inputs.version }}
+    commitish: ${{ github.sha }}
+```
+
+A requested version, such as a release's tag `v3.0.0`, is used as it is, without its `v`. Without one the
+build is a development build of the next release, `3.0.0-dev.a92e014`: release-drafter's version resolver
+works out the next release from the labels of the pull requests merged since the last release, the way it
+names the draft. Gradle orders such a version above every earlier release and below the release itself
+(it ranks `dev` below every other qualifier), so where a development build meets an older release in one
+dependency graph, for example a library another library depends on, the development build wins. A version
+such as `dev-a92e014` sorts below every release and loses to it.
 
 ## Publishing a development build
 

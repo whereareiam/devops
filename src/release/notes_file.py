@@ -5,6 +5,8 @@ import sys
 
 import yaml
 
+from release.version import normalize_version
+
 
 START_MARKER = "<!-- release-notes:start -->"
 END_MARKER = "<!-- release-notes:end -->"
@@ -27,8 +29,8 @@ def apply_notes_file(body: str, notes: str, version: str) -> str:
     if not isinstance(meta, dict) or not str(meta.get("version") or "").strip():
         raise ValueError("Release notes file front matter must define version")
 
-    notes_version = _normalize(str(meta["version"]))
-    if notes_version != _normalize(version):
+    notes_version = normalize_version(str(meta["version"]))
+    if notes_version != normalize_version(version):
         print(f"Release notes file is for {notes_version}, not {version}; the draft keeps its own text", file=sys.stderr)
         return body
 
@@ -44,7 +46,3 @@ def replace_notes(body: str, content: str) -> str:
 
     return body[: start + len(START_MARKER)] + "\n" + content.strip() + "\n" + body[end:]
 
-
-def _normalize(version: str) -> str:
-    version = version.strip()
-    return version[1:] if version.startswith("v") else version
