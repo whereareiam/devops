@@ -3,7 +3,7 @@ description: The version a build's artifacts are published under, the requested 
 
 inputs:
   version:
-    description: Version asked for, such as a release's tag v3.0.0; empty makes a development build of the next release, such as 3.0.0-dev.a92e014
+    description: Version asked for, such as a release's tag v3.0.0; empty makes a development build of the next release, such as 3.0.0-dev.17+a92e014
     required: false
     default: ""
   commitish:
@@ -47,6 +47,26 @@ runs:
         dry-run: true
         token: ${{ inputs.token }}
 
+    - id: count
+      if: inputs.version == ''
+      name: Count the commits since the last release
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        COMMIT: ${{ steps.commit.outputs.commit }}
+      run: |
+        set -euo pipefail
+        last="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null || true)"
+        if [[ -n "$last" ]]; then
+          commits="$(gh api "repos/$GITHUB_REPOSITORY/compare/$last...$COMMIT" --jq .ahead_by)"
+        else
+          # No release yet: every commit up to this one, the page number of the last commit at one per page.
+          link="$(gh api --include "repos/$GITHUB_REPOSITORY/commits?sha=$COMMIT&per_page=1" | grep -i '^link:' || true)"
+          commits="$(sed -nE 's/.*[?&]page=([0-9]+)>; rel="last".*/\1/p' <<< "$link")"
+          [[ -n "$commits" ]] || commits=1
+        fi
+        echo "commits=$commits" >> "$GITHUB_OUTPUT"
+
     - name: Set up Python
       uses: actions/setup-python@v6
       with:
@@ -64,8 +84,9 @@ runs:
       env:
         REQUESTED: ${{ inputs.version }}
         NEXT_RELEASE: ${{ steps.drafter.outputs.resolved_version }}
+        COMMITS: ${{ steps.count.outputs.commits }}
         COMMIT: ${{ steps.commit.outputs.commit }}
       run: |
         set -euo pipefail
-        version="$(devops-artifact-version --requested "$REQUESTED" --next-release "$NEXT_RELEASE" --commit "$COMMIT")"
+        version="$(devops-artifact-version --requested "$REQUESTED" --next-release "$NEXT_RELEASE" --commits "${COMMITS:-0}" --commit "$COMMIT")"
         echo "version=$version" >> "$GITHUB_OUTPUT"

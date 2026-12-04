@@ -388,10 +388,12 @@ It runs in the checked out repository and gives `version` and `commit`, the full
 (`HEAD` by default). release-drafter reads the merged pull requests, so the job needs `pull-requests: read`.
 
 A requested version, such as a release's tag `v3.0.0`, is used as it is, without its `v`. Without one the
-build is a development build of the next release, `3.0.0-dev.a92e014`: release-drafter's version resolver
+build is a development build of the next release, `3.0.0-dev.17+a92e014`, in SemVer's form: a pre-release of
+`3.0.0` whose `17` counts the commits since the last release, so later builds order after earlier ones, with
+the commit `a92e014` as build metadata, which takes no part in the order. release-drafter's version resolver
 works out the next release from the labels of the pull requests merged since the last release, the way it
-names the draft. Gradle orders such a version above every earlier release and below the release itself
-(it ranks `dev` below every other qualifier), so where a development build meets an older release in one
+names the draft. Gradle orders such a version above every earlier release and below the release itself (it
+ranks `dev` below every other qualifier), so where a development build meets an older release in one
 dependency graph, for example a library another library depends on, the development build wins. A version
 such as `dev-a92e014` sorts below every release and loses to it.
 

@@ -3,7 +3,7 @@ description: Publish a pre-release of a commit with the given notes, never marke
 
 inputs:
   tag:
-    description: Tag the pre-release creates, such as the build's version 3.0.0-dev.a92e014; it must not exist yet
+    description: Tag the pre-release creates, such as the build's version 3.0.0-dev.17+a92e014; it must not exist yet
     required: true
   commitish:
     description: Commit the tag points at
