@@ -45,6 +45,7 @@ major tag, for example `whereareiam/devops/primitive/setup/gradle@v3`.
 | `primitive/report/junit/publish` | Summarizes the failed tests and uploads JUnit results and reports when a test failed. |
 | `primitive/setup/docker-images` | Loads Docker images from the Actions cache, and pulls and caches them only when the cache has none for these references. |
 | `primitive/setup/gradle` | Installs the JDK that runs Gradle, further toolchain JDKs, and Gradle with one cache policy. |
+| `primitive/setup/gradle/forget-lookups` | Lets a failed job's Gradle cache forget its library lookups before it is saved. `primitive/setup/gradle` includes it. |
 | `primitive/setup/git-access` | Lets every later Git call of the job read the listed repositories with a token, without writing it to a Git configuration file. |
 | `primitive/setup/xcode` | Selects the newest installed Xcode at or above a minimum version through `DEVELOPER_DIR`. |
 | `primitive/test/swift/run` | Runs `swift test` for each Swift package and writes JUnit results. |
@@ -70,6 +71,10 @@ or legacy runners.
 toolchains. With the default `cache: auto`, pushes to the default branch, releases and manual runs
 write the Gradle cache, and every other run, such as a pull request, only reads it. Set
 `read-write` or `read-only` to decide yourself.
+
+Gradle never asks again for a file that a repository once reported missing. When a job fails, its cache
+therefore forgets which libraries it looked up, so an outage does not reach later jobs. The downloaded
+libraries stay in the cache; the next job only looks them up again.
 
 ## Setting up Docker images
 
@@ -505,6 +510,7 @@ The release actions of `whereareiam/blockops@v4` moved here unchanged; blockops 
 
 ```shell
 uv run --extra test pytest
+node --test 'tests/**/*.test.js'
 ```
 
 ## Tools
