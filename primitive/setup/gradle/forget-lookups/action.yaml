@@ -1,0 +1,10 @@
+name: Forget failed Gradle lookups
+description: >-
+  Let a failed job's Gradle cache forget which libraries it looked up, so that a repository's outage does not reach
+  later jobs. Place it after the step that caches the Gradle user home, whose save then runs after it
+
+runs:
+  using: node24
+  main: index.js
+  post: index.js
+  post-if: failure()
