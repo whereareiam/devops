@@ -309,7 +309,8 @@ standard library and `openssl`, which every macOS runner has.
     release-body: ${{ steps.drafter.outputs.body }}
 ```
 
-The job needs `contents: write`. The action uses the job's token unless `token` is set.
+The job needs `contents: write`. The action uses the job's token unless `token` is set. The draft keeps
+the tag release-drafter gave it.
 
 The default `title-prefix` grouping sorts the changes of each category by the `Area:` prefix of
 their pull request title, so changes of one area stand together and keep their prefix.
