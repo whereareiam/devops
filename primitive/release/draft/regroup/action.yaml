@@ -84,7 +84,7 @@ runs:
           --input-file "$input_file" \
           --output-file "$output_file"
 
-        gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --silent -F body=@"$output_file"
+        bash "$GITHUB_ACTION_PATH/update.sh" "$RELEASE_ID" "$output_file"
 
         delimiter="devops-$(openssl rand -hex 16)"
         {
